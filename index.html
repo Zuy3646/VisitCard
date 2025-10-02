@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Иван Зуйков | Разработчик & Творец</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-gradient-start: #0a0a0a;
+            --bg-gradient-mid: #1a1a2e;
+            --bg-gradient-end: #0f3460;
+            --text-primary: #fff;
+            --text-secondary: #a8b2d1;
+            --text-accent: #ccd6f6;
+            --primary-color: #667eea;
+            --secondary-color: #764ba2;
+            --card-bg: rgba(0, 0, 0, 0.4);
+            --card-border: rgba(255, 255, 255, 0.1);
+            --input-bg: rgba(102, 126, 234, 0.1);
+            --input-border: rgba(102, 126, 234, 0.3);
+        }
+
+        [data-theme="light"] {
+            --bg-gradient-start: #f5f7fa;
+            --bg-gradient-mid: #e8eef5;
+            --bg-gradient-end: #dae3f0;
+            --text-primary: #1a1a2e;
+            --text-secondary: #4a5568;
+            --text-accent: #2d3748;
+            --card-bg: rgba(255, 255, 255, 0.8);
+            --card-border: rgba(102, 126, 234, 0.2);
+            --input-bg: rgba(102, 126, 234, 0.05);
+            --input-border: rgba(102, 126, 234, 0.3);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-mid) 50%, var(--bg-gradient-end) 100%);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            transition: background 0.3s ease;
+            min-height: 100vh;
+        }
+
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.8;
+        }
+
+        [data-theme="light"] #canvas-container {
+            opacity: 0.3;
+        }
+
+        .controls-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            display: flex;
+            gap: 15px;
+        }
+
+        .theme-toggle, .lang-toggle {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--card-border);
+            border-radius: 50px;
+            padding: 10px 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .theme-toggle:hover, .lang-toggle:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .theme-icon, .lang-flag {
+            font-size: 24px;
+            transition: transform 0.3s;
+        }
+
+        .content {
+            position: relative;
+            z-index: 1;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 100px 20px 60px;
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            margin-bottom: 40px;
+            margin-top: 60px;
+            border: 1px solid var(--card-border);
+            animation: fadeInDown 1s ease-out;
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .profile-photo {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 30px;
+            position: relative;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+        }
+
+        .photo-wrapper {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            padding: 4px;
+        }
+
+        .photo-inner {
+            width: 100%;
+            height: 100%;
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+            background: var(--bg-gradient-mid);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .photo-inner img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .photo-placeholder {
+            font-size: 4em;
+            color: var(--primary-color);
+        }
+
+        h1 {
+            font-size: 3.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            font-size: 1.3em;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+            letter-spacing: 2px;
+        }
+
+        .contact-info {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+            font-size: 0.95em;
+        }
+
+        .contact-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: transform 0.3s;
+            color: var(--text-primary);
+        }
+
+        section {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            margin-bottom: 30px;
+            border-radius: 20px;
+            border: 1px solid var(--card-border);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        section:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 40px rgba(102, 126, 234, 0.3);
+        }
+
+        h2 {
+            font-size: 2.2em;
+            margin-bottom: 25px;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .about-text {
+            line-height: 1.8;
+            font-size: 1.1em;
+            color: var(--text-accent);
+        }
+
+        .skills-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .skill-category {
+            background: var(--input-bg);
+            padding: 20px;
+            border-radius: 15px;
+            border: 1px solid var(--input-border);
+            transition: all 0.3s;
+        }
+
+        .skill-category h3 {
+            color: var(--primary-color);
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .skill-category ul {
+            list-style: none;
+        }
+
+        .skill-category li {
+            padding: 8px 0;
+            color: var(--text-secondary);
+            position: relative;
+            padding-left: 20px;
+        }
+
+        .skill-category li:before {
+            content: "▹";
+            position: absolute;
+            left: 0;
+            color: var(--primary-color);
+            font-size: 1.2em;
+        }
+
+        .books-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        .book-card {
+            background: var(--input-bg);
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid var(--input-border);
+            transition: all 0.4s;
+            cursor: pointer;
+        }
+
+        .book-card:hover {
+            transform: translateY(-15px) scale(1.02);
+            box-shadow: 0 20px 60px rgba(102, 126, 234, 0.5);
+        }
+
+        .book-cover {
+            width: 100%;
+            height: 350px;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .book-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .book-info {
+            padding: 25px;
+        }
+
+        .book-title {
+            color: var(--primary-color);
+            font-size: 1.4em;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .book-meta {
+            color: var(--text-secondary);
+            font-size: 0.9em;
+            margin-bottom: 15px;
+        }
+
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .gallery-item {
+            position: relative;
+            height: 300px;
+            border-radius: 15px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+        }
+
+        .gallery-item:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 40px rgba(102, 126, 234, 0.5);
+        }
+
+        .gallery-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .gallery-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3em;
+            color: white;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-image {
+            max-width: 90%;
+            max-height: 90vh;
+            border-radius: 10px;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: white;
+            font-size: 40px;
+            cursor: pointer;
+            background: rgba(102, 126, 234, 0.3);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-nav {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            color: white;
+            font-size: 50px;
+            cursor: pointer;
+            background: rgba(102, 126, 234, 0.3);
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-prev { left: 20px; }
+        .modal-next { right: 20px; }
+
+        .book-modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+        }
+
+        .book-modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .book-modal-content {
+            background: var(--card-bg);
+            border: 2px solid var(--card-border);
+            border-radius: 20px;
+            max-width: 700px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 40px;
+            position: relative;
+        }
+
+        .book-modal-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            color: var(--text-primary);
+            font-size: 35px;
+            cursor: pointer;
+            background: var(--input-bg);
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .book-modal-title {
+            color: var(--primary-color);
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .book-modal-genre {
+            color: var(--text-secondary);
+            font-size: 1.1em;
+            margin-bottom: 20px;
+        }
+
+        .book-modal-section p {
+            color: var(--text-accent);
+            line-height: 1.8;
+            font-size: 1.05em;
+        }
+
+        .book-modal-link {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 1.1em;
+            font-weight: 600;
+            margin-top: 20px;
+        }
+
+        .contact-form {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 15px;
+            background: var(--input-bg);
+            border: 2px solid var(--input-border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 1em;
+        }
+
+        .form-group textarea {
+            min-height: 150px;
+            resize: vertical;
+        }
+
+        .form-success, .form-error {
+    padding: 20px;
+    border-radius: 10px;
+    text-align: center;
+    margin-top: 20px;
+    animation: slideDown 0.5s ease-out;
+    display: none;  
+}
+
+        .submit-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer
+            ;
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 2.5em; }
+            h2 { font-size: 1.8em; }
+            section { padding: 25px; }
+        }
+    </style>
+</head>
+<body data-theme="dark">
+    <div id="canvas-container"></div>
+    
+    <div class="controls-panel">
+        <div class="theme-toggle" id="themeToggle">
+            <span class="theme-icon" id="themeIcon">🌙</span>
+        </div>
+        <div class="lang-toggle" id="langToggle">
+            <span class="lang-flag" id="langFlag">🇷🇺</span>
+        </div>
+    </div>
+
+    <div class="content">
+        <header>
+            <div class="profile-photo">
+                <div class="photo-wrapper">
+                    <div class="photo-inner">
+                        <img src=".\img\avatar.jpg">
+
+                    </div>
+                </div>
+            </div>
+            <h1>✨ Иван Зуйков</h1>
+            <div class="subtitle">Разработчик | Писатель | Музыкант | Фотограф</div>
+            <div class="contact-info">
+                <div class="contact-item">📍 Тула</div>
+                <div class="contact-item">📧 Ivanzuykov3006@gmail.com</div>
+                <div class="contact-item">📱 +7 920 274 61 64</div>
+            </div>
+        </header>
+
+        <section>
+            <h2 class="translatable" data-ru="🌟 О себе" data-en="🌟 About Me">🌟 О себе</h2>
+            <p class="about-text translatable" data-ru="Многопрофильный специалист, органично объединяющий технологии и искусство. Создаю цифровые продукты с одной стороны и художественные произведения — с другой. Участник хакатонов, литературных конкурсов и творческих проектов. Верю в синергию программирования, литературы, музыки и визуального искусства — каждая из этих сфер обогащает остальные, создавая уникальный взгляд на мир." data-en="Multidisciplinary specialist organically combining technology and art. I create digital products on one hand and artistic works on the other. Participant in hackathons, literary competitions and creative projects. I believe in the synergy of programming, literature, music and visual arts — each of these areas enriches the others, creating a unique perspective on the world.">
+                Многопрофильный специалист, органично объединяющий технологии и искусство. 
+                Создаю цифровые продукты с одной стороны и художественные произведения — с другой. 
+                Участник хакатонов, литературных конкурсов и творческих проектов. 
+                Верю в синергию программирования, литературы, музыки и визуального искусства — 
+                каждая из этих сфер обогащает остальные, создавая уникальный взгляд на мир.
+            </p>
+        </section>
+        <section>
+            <h2 class="translatable" data-ru="🛠 Навыки" data-en="🛠 Skills">🛠 Навыки</h2>
+            <div class="skills-grid">
+                <div class="skill-category">
+                    <h3 class="translatable" data-ru="💻 IT & Разработка" data-en="💻 IT & Development">💻 IT & Разработка</h3>
+                    <ul>
+                        <li>Web: HTML, CSS, JavaScript</li>
+                        <li>Desktop: C#, WPF</li>
+                        <li class="translatable" data-ru="Python (ИИ, алгоритмы)" data-en="Python (AI, algorithms)">Python (ИИ, алгоритмы)</li>
+                        <li class="translatable" data-ru="Git, UI/UX дизайн" data-en="Git, UI/UX design">Git, UI/UX дизайн</li>
+                        <li class="translatable" data-ru="Адаптивная верстка" data-en="Responsive design">Адаптивная верстка</li>
+                    </ul>
+                </div>
+                <div class="skill-category">
+                    <h3 class="translatable" data-ru="🎨 Творчество" data-en="🎨 Creativity">🎨 Творчество</h3>
+                    <ul>
+                        <li class="translatable" data-ru="Писательство (фэнтези, эссе)" data-en="Writing (fantasy, essays)">Писательство (фэнтези, эссе)</li>
+                        <li class="translatable" data-ru="Музыкальная композиция" data-en="Music composition">Музыкальная композиция</li>
+                        <li class="translatable" data-ru="Фотография (пейзаж, арт)" data-en="Photography (landscape, art)">Фотография (пейзаж, арт)</li>
+                        <li class="translatable" data-ru="Креативное мышление" data-en="Creative thinking">Креативное мышление</li>
+                        <li class="translatable" data-ru="Сторителлинг" data-en="Storytelling">Сторителлинг</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2 class="translatable" data-ru="📚 Мои книги" data-en="📚 My Books">📚 Мои книги</h2>
+            <div class="books-grid">
+                <div class="book-card" data-book="0">
+                    <div class="book-cover">
+                        <img src="https://publiccdn.litnet.com/books/covers/0/1746791847_15.png" alt="Тень за гранью">
+                    </div>
+                    <div class="book-info">
+                        <div class="book-title translatable" data-ru="Тень за гранью" data-en="Shadow Beyond the Edge">Тень за гранью</div>
+                        <div class="book-meta translatable" data-ru="Фэнтези / Тёмное Фэнтези • LitNet" data-en="Fantasy / Dark Fantasy • LitNet">Фэнтези / Тёмное Фэнтези • LitNet</div>
+                    </div>
+                </div>
+                <div class="book-card" data-book="1">
+                    <div class="book-cover">
+                        <img src="https://publiccdn.litnet.com/books/covers/0/1746464413_41.png" alt="Джек Спенсер: Первые Шаги">
+                    </div>
+                    <div class="book-info">
+                        <div class="book-title translatable" data-ru="Джек Спенсер: Первые Шаги" data-en="Jack Spencer: First Steps">Джек Спенсер: Первые Шаги</div>
+                        <div class="book-meta translatable" data-ru="Детектив / Психологический триллер • LitNet" data-en="Detective / Psychological Thriller • LitNet">Детектив / Психологический триллер • LitNet</div>
+                    </div>
+                </div>
+                <div class="book-card" data-book="2">
+                    <div class="book-cover">
+                        <img src="https://publiccdn.litnet.com/books/covers/0/1746160145_60.png" alt="Медальон с вороном на кладбище">
+                    </div>
+                    <div class="book-info">
+                        <div class="book-title translatable" data-ru="Медальон с вороном на кладбище" data-en="Medallion with a Raven at the Cemetery">Медальон с вороном на кладбище</div>
+                        <div class="book-meta translatable" data-ru="Детектив / Классический детектив • LitNet" data-en="Detective / Classic Detective • LitNet">Детектив / Классический детектив • LitNet</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2>📸 Фотогалерея</h2>
+            <div class="gallery-grid">
+                <div class="gallery-item" data-index="0">
+                    <img src="img\1.jpg" alt="Фото 1" style="width: 100%; height: 100%; object-fit: cover;">
+                </div>
+                <div class="gallery-item" data-index="1">
+                    <img src="img\2.jpg" alt="Фото 1" style="width: 100%; height: 100%; object-fit: cover;">
+                </div>
+                <div class="gallery-item" data-index="2">
+                    <img src="img\3.jpg" alt="Фото 1" style="width: 100%; height: 100%; object-fit: cover;">
+                </div>
+                <div class="gallery-item" data-index="3">
+                    <img src="img\4.jpg" alt="Фото 1" style="width: 100%; height: 100%; object-fit: cover;">
+                </div>
+                <div class="gallery-item" data-index="4">
+                    <img src="img\5.jpg" alt="Фото 1" style="width: 100%; height: 100%; object-fit: cover;">
+                </div>
+                <div class="gallery-item" data-index="5">
+                    <img src="img\6.jpg" alt="Фото 1" style="width: 100%; height: 100%; object-fit: cover;">
+                </div>
+                <div class="gallery-item" data-index="6">
+                    <img src="img\7.jpg" alt="Фото 1" style="width: 100%; height: 100%; object-fit: cover;">
+                </div>
+                <div class="gallery-item" data-index="7">
+                    <img src="img\8.jpg" alt="Фото 1" style="width: 100%; height: 100%; object-fit: cover;">
+                </div>
+                <div class="gallery-item" data-index="8">
+                    <img src="img\9.jpg" alt="Фото 1" style="width: 100%; height: 100%; object-fit: cover;">
+                </div>
+                <div class="gallery-item" data-index="9">
+                    <img src="img\10.jpg" alt="Фото 1" style="width: 100%; height: 100%; object-fit: cover;">
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <h2 class="translatable" data-ru="✉️ Обратная связь" data-en="✉️ Contact Form">✉️ Обратная связь</h2>
+            <form class="contact-form" id="contactForm">
+                <div class="form-group">
+                    <label for="name" class="translatable" data-ru="Ваше имя" data-en="Your Name">Ваше имя</label>
+                    <input type="text" id="name" name="name" required placeholder="Как вас зовут?">
+                </div>
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" required placeholder="your@email.com">
+                </div>
+                <div class="form-group">
+                    <label for="message" class="translatable" data-ru="Сообщение" data-en="Message">Сообщение</label>
+                    <textarea id="message" name="message" required placeholder="Напишите ваше сообщение..."></textarea>
+                </div>
+                <button type="submit" class="submit-btn translatable" data-ru="Отправить сообщение" data-en="Send Message">Отправить сообщение</button>
+                <div class="form-success" id="formSuccess">
+                    <span class="translatable" data-ru="✅ Спасибо! Ваше сообщение отправлено." data-en="✅ Thank you! Your message has been sent." >✅ Спасибо! Ваше сообщение отправлено.</span>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <!-- Модальное окно для галереи -->
+    <div id="galleryModal" class="modal">
+        <div class="modal-content" style="position:relative;max-width:90%;max-height:90%;">
+            <span class="modal-close" id="modalClose">&times;</span>
+            <span class="modal-nav modal-prev" id="modalPrev">‹</span>
+            <img class="modal-image" id="modalImage" src="" alt="Gallery Image">
+            <span class="modal-nav modal-next" id="modalNext">›</span>
+            <div style="position:absolute;bottom:-50px;left:50%;transform:translateX(-50%);color:white;background:rgba(102,126,234,0.3);padding:10px 20px;border-radius:20px;" id="modalCounter">1 / 10</div>
+        </div>
+    </div>
+
+    <!-- Модальное окно для книг -->
+    <div id="bookModal" class="book-modal">
+        <div class="book-modal-content">
+            <span class="book-modal-close" id="bookModalClose">&times;</span>
+            <div class="book-modal-header" style="margin-bottom:25px;padding-bottom:20px;border-bottom:2px solid var(--card-border);">
+                <h2 class="book-modal-title" id="bookModalTitle">Название книги</h2>
+                <p class="book-modal-genre" id="bookModalGenre">Жанр</p>
+            </div>
+            <div class="book-modal-body" id="bookModalBody">
+                <!-- Контент добавляется JS -->
+            </div>
+            <a href="#" id="bookModalLink" class="book-modal-link" target="_blank">Читать на LitNet →</a>
+        </div>
+    </div>
+    <script>
+        // Переменная текущего языка
+        let currentLang = 'ru';
+
+        // Three.js 3D Background Animation
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // Создание частиц
+        const particlesGeometry = new THREE.BufferGeometry();
+        const particlesCount = 3000;
+        const posArray = new Float32Array(particlesCount * 3);
+
+        for(let i = 0; i < particlesCount * 3; i++) {
+            posArray[i] = (Math.random() - 0.5) * 100;
+        }
+
+        particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+
+        const particlesMaterial = new THREE.PointsMaterial({
+            size: 0.15,
+            color: 0x667eea,
+            transparent: true,
+            opacity: 0.8,
+            blending: THREE.AdditiveBlending
+        });
+
+        const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+        scene.add(particlesMesh);
+
+        // Создание геометрических фигур
+        const torusGeometry = new THREE.TorusGeometry(3, 0.5, 16, 100);
+        const torusMaterial = new THREE.MeshBasicMaterial({ color: 0x764ba2, wireframe: true, transparent: true, opacity: 0.3 });
+        const torus = new THREE.Mesh(torusGeometry, torusMaterial);
+        torus.position.set(-10, 5, -20);
+        scene.add(torus);
+
+        const octaGeometry = new THREE.OctahedronGeometry(2.5);
+        const octaMaterial = new THREE.MeshBasicMaterial({ color: 0x667eea, wireframe: true, transparent: true, opacity: 0.3 });
+        const octa = new THREE.Mesh(octaGeometry, octaMaterial);
+        octa.position.set(10, -5, -25);
+        scene.add(octa);
+
+        const icoGeometry = new THREE.IcosahedronGeometry(2);
+        const icoMaterial = new THREE.MeshBasicMaterial({ color: 0x667eea, wireframe: true, transparent: true, opacity: 0.3 });
+        const ico = new THREE.Mesh(icoGeometry, icoMaterial);
+        ico.position.set(0, 8, -30);
+        scene.add(ico);
+
+        camera.position.z = 5;
+
+        let mouseX = 0;
+        let mouseY = 0;
+
+        document.addEventListener('mousemove', (event) => {
+            mouseX = (event.clientX / window.innerWidth) * 2 - 1;
+            mouseY = -(event.clientY / window.innerHeight) * 2 + 1;
+        });
+
+        let scrollY = 0;
+        window.addEventListener('scroll', () => {
+            scrollY = window.scrollY;
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            particlesMesh.rotation.x += 0.0005;
+            particlesMesh.rotation.y += 0.0005;
+
+            torus.rotation.x += 0.005;
+            torus.rotation.y += 0.005;
+            octa.rotation.x += 0.01;
+            octa.rotation.y += 0.01;
+            ico.rotation.x += 0.015;
+            ico.rotation.y += 0.015;
+
+            camera.position.x += (mouseX * 2 - camera.position.x) * 0.05;
+            camera.position.y += (mouseY * 2 - camera.position.y) * 0.05;
+            camera.position.z = 5 + scrollY * 0.01;
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Переключение темы
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        const body = document.body;
+
+        themeToggle.addEventListener('click', () => {
+            const currentTheme = body.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            body.setAttribute('data-theme', newTheme);
+            themeIcon.textContent = newTheme === 'dark' ? '🌙' : '☀️';
+        });
+
+        // Переключение языка
+        const langToggle = document.getElementById('langToggle');
+        const langFlag = document.getElementById('langFlag');
+
+        function switchLanguage(lang) {
+            currentLang = lang;
+            const elements = document.querySelectorAll('.translatable');
+            
+            elements.forEach(el => {
+                const text = el.getAttribute(`data-${lang}`);
+                if (text) {
+                    el.textContent = text;
+                }
+            });
+
+            langFlag.textContent = lang === 'ru' ? '🇷🇺' : '🇬🇧';
+        }
+
+        langToggle.addEventListener('click', () => {
+            switchLanguage(currentLang === 'ru' ? 'en' : 'ru');
+        });
+
+        // Галерея - модальное окно
+        const modal = document.getElementById('galleryModal');
+        const modalImage = document.getElementById('modalImage');
+        const modalClose = document.getElementById('modalClose');
+        const modalPrev = document.getElementById('modalPrev');
+        const modalNext = document.getElementById('modalNext');
+        const modalCounter = document.getElementById('modalCounter');
+        const galleryItems = document.querySelectorAll('.gallery-item');
+        
+        let currentImageIndex = 0;
+        const totalImages = galleryItems.length;
+        
+        function openModal(index) {
+            currentImageIndex = index;
+            updateModalImage();
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+        
+        function closeModal() {
+            modal.classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+        
+        function updateModalImage() {
+            const galleryItem = galleryItems[currentImageIndex];
+            const img = galleryItem.querySelector('img');
+            
+            if (img && img.src) {
+                modalImage.src = img.src;
+            } else {
+                // Создаем градиентный плейсхолдер
+                const colors = ['#667eea', '#764ba2', '#f093fb', '#4facfe', '#43e97b', '#fa709a', '#fee140', '#30cfd0', '#a8edea', '#fed6e3'];
+                const canvas = document.createElement('canvas');
+                canvas.width = 1200;
+                canvas.height = 800;
+                const ctx = canvas.getContext('2d');
+                const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+                gradient.addColorStop(0, colors[currentImageIndex]);
+                gradient.addColorStop(1, colors[(currentImageIndex + 1) % colors.length]);
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 48px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(`Фотография ${currentImageIndex + 1}`, canvas.width / 2, canvas.height / 2);
+                
+                modalImage.src = canvas.toDataURL();
+            }
+            
+            modalCounter.textContent = `${currentImageIndex + 1} / ${totalImages}`;
+        }
+        
+        function nextImage() {
+            currentImageIndex = (currentImageIndex + 1) % totalImages;
+            updateModalImage();
+        }
+        
+        function prevImage() {
+            currentImageIndex = (currentImageIndex - 1 + totalImages) % totalImages;
+            updateModalImage();
+        }
+        
+        galleryItems.forEach((item, index) => {
+            item.addEventListener('click', () => openModal(index));
+        });
+        
+        modalClose.addEventListener('click', closeModal);
+        modalNext.addEventListener('click', nextImage);
+        modalPrev.addEventListener('click', prevImage);
+        
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+        
+        document.addEventListener('keydown', (e) => {
+            if (modal.classList.contains('active')) {
+                if (e.key === 'Escape') closeModal();
+                if (e.key === 'ArrowLeft') prevImage();
+                if (e.key === 'ArrowRight') nextImage();
+            }
+            if (bookModal.classList.contains('active')) {
+                if (e.key === 'Escape') closeBookModal();
+            }
+        });
+
+        // Модальное окно для книг
+        const bookModal = document.getElementById('bookModal');
+        const bookModalClose = document.getElementById('bookModalClose');
+        const bookModalTitle = document.getElementById('bookModalTitle');
+        const bookModalGenre = document.getElementById('bookModalGenre');
+        const bookModalBody = document.getElementById('bookModalBody');
+        const bookModalLink = document.getElementById('bookModalLink');
+        
+        const booksData = [
+            {
+                title: { ru: 'Тень за гранью', en: 'Shadow Beyond the Edge' },
+                genre: { ru: 'Фэнтези / Тёмное Фэнтези', en: 'Fantasy / Dark Fantasy' },
+                description: { 
+                    ru: '"Тень за гранью" - это темное фэнтези о мире, где магия стала проклятьем, а тьма проникает в души людей и земли. Главные герои - Нарон Дюйс, изгнанный и вернувшийся из-за грани жизни, и девочка Лина, чья сила способна изменить судьбу мира. Их путь проходит через степи, древние города и земли, где каждое имя хранит свою боль, а река поёт песни о потерях и надежде.',
+                    en: '"Shadow Beyond the Edge" is a dark fantasy about a world where magic has become a curse and darkness seeps into the souls of people and lands. The main characters are Naron Duis, exiled and returned from beyond the edge of life, and a girl Lina, whose power can change the fate of the world.'
+                },
+                link: 'https://litnet.com/ru/book/ten-za-granyu-b529079'
+            },
+            {
+                title: { ru: 'Джек Спенсер: Первые Шаги', en: 'Jack Spencer: First Steps' },
+                genre: { ru: 'Детектив / Психологический триллер', en: 'Detective / Psychological Thriller' },
+                description: { 
+                    ru: 'В мрачном Локвуде 1925 года молодой констебль Джек Спенсер берётся за своё первое дело — исчезновение лорда Генри Элсворта. Следы ведут к тайному обществу «Чёрный Ворон», чьи тени скрывают убийство и предательство. Столкнувшись с ложью, коррупцией и угрозами, Джек должен выбрать: промолчать ради карьеры или раскрыть правду, рискуя всем.',
+                    en: 'In grim Lockwood of 1925, young constable Jack Spencer takes on his first case - the disappearance of Lord Henry Elsworth. The trail leads to the secret society "Black Raven", whose shadows hide murder and betrayal.'
+                },
+                link: 'https://litnet.com/ru/book/dzhek-spenser-pervye-shagi-b528517'
+            },
+            {
+                title: { ru: 'Медальон с вороном на кладбище', en: 'Medallion with a Raven at the Cemetery' },
+                genre: { ru: 'Детектив / Классический детектив', en: 'Detective / Classic Detective' },
+                description: { 
+                    ru: 'Тайны маленького городка. Поджоги. Зашифрованные записки. Джек Спенсер хотел покоя, но вместо этого оказался в центре смертельно опасной игры. Кто прячется за подписью "Феникс"? Что скрывает медальон, найденный у ворона на кладбище? Мрачный детектив с элементами триллера и мистики, который держит в напряжении до самой последней страницы.',
+                    en: 'Secrets of a small town. Arsons. Encrypted notes. Jack Spencer wanted peace, but instead found himself in the center of a deadly game. Who hides behind the signature "Phoenix"? What does the medallion found by the raven at the cemetery hide?'
+                },
+                link: 'https://litnet.com/ru/book/medalon-s-voronom-na-kladbishche-b528001'
+            }
+        ];
+        
+        function openBookModal(bookIndex) {
+            const book = booksData[bookIndex];
+            bookModalTitle.textContent = book.title[currentLang];
+            bookModalGenre.textContent = book.genre[currentLang];
+            bookModalLink.href = book.link;
+            
+            let bodyHTML = `
+                <div class="book-modal-section" style="margin-bottom:20px;">
+                    <h3 style="color:var(--primary-color);font-size:1.3em;margin-bottom:10px;">${currentLang === 'ru' ? '📖 О книге' : '📖 About the Book'}</h3>
+                    <p style="color:var(--text-accent);line-height:1.8;">${book.description[currentLang]}</p>
+                </div>
+            `;
+            
+            bookModalBody.innerHTML = bodyHTML;
+            bookModal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+        
+        function closeBookModal() {
+            bookModal.classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+        
+        document.querySelectorAll('.book-card').forEach((card) => {
+            card.addEventListener('click', () => {
+                const bookIndex = parseInt(card.getAttribute('data-book'));
+                openBookModal(bookIndex);
+            });
+        });
+        
+        bookModalClose.addEventListener('click', closeBookModal);
+        
+        bookModal.addEventListener('click', (e) => {
+            if (e.target === bookModal) closeBookModal();
+        });
+
+        // Форма обратной связи
+        document.getElementById('contactForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const submitBtn = this.querySelector('.submit-btn');
+            const successMsg = document.getElementById('formSuccess');
+            
+            submitBtn.disabled = true;
+            submitBtn.textContent = currentLang === 'ru' ? 'Отправка...' : 'Sending...';
+            
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const message = document.getElementById('message').value;
+            
+            // Симуляция отправки (замените на реальный API)
+            setTimeout(() => {
+                successMsg.classList.add('show');
+                this.reset();
+                submitBtn.disabled = false;
+                submitBtn.textContent = currentLang === 'ru' ? 'Отправить сообщение' : 'Send Message';
+                
+                setTimeout(() => {
+                    successMsg.classList.remove('show');
+                }, 5000);
+            }, 1500);
+        });
+
+        // Scroll animation
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -100px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('section').forEach(section => {
+            section.style.opacity = '0';
+            section.style.transform = 'translateY(30px)';
+            section.style.transition = 'opacity 0.8s, transform 0.8s';
+            observer.observe(section);
+        });
+    </script>
+</body>
+</html>
